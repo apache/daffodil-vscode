@@ -273,3 +273,9 @@ Cache files are stored in an OS temp-directory subfolder (`daffodil-vscode/saved
 |:---|:---|
 |***Execute TDML File***||
 |The DFDL schema and a new infoset will utilize the values from the TDML file.   <br><br>|![](https://github.com/user-attachments/assets/d6dc71df-ae41-47ba-b42b-0e97f42673da)|
+
+
+|<div style="width:200px"></div>|<div style="width:205px"></div>|
+|:---|:---|
+|***Variables & Tunables***||
+|This section of the launch.json configuration allows users to provide values for DFDL schema variables and/or set tunable values for changing the behavior of Daffodil. Refer available [tubales](https://github.com/apache/daffodil-vscode/blob/main/constants/tunables.json) for reference.   <br><br>|![](https://github.com/user-attachments/assets/2718ca08-97e8-4bb2-84ea-a74bd915736d)|
