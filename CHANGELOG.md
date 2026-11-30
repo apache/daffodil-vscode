@@ -28,6 +28,7 @@ This file outlines the release notes and known issues for the "daffodil-vscode" 
 
 ## 1.6.0
   ### Debugger:
+  - Added support for Apache Daffodil 4.3.0 and made it the default for new launch configurations.
   - Updated Scala 3 debugger compatibility for Apache Daffodil 4.x runtimes.
     - Added support for Daffodil 4.0.0, 4.1.0, and 4.2.0 infoset runtime API shapes.
     - Added runtime compatibility regression coverage for infoset walker API detection on Scala 3.

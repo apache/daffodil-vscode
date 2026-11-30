@@ -120,13 +120,13 @@ async function getDaffodilVersionsToTest(): Promise<Array<string>> {
   const isAtLeastJdk17: boolean = parseFloat(javaHome?.version ?? '0') >= 17
 
   const dfdlVersions = ['3.10.0', '3.11.0']
-  if (isAtLeastJdk17) dfdlVersions.push('4.0.0', '4.1.0', '4.2.0')
+  if (isAtLeastJdk17) dfdlVersions.push('4.0.0', '4.1.0', '4.2.0', '4.3.0')
   return dfdlVersions
 }
 
 /**
  * Populates the array of debugger configs with all debugger configs. If JDK >= 17 there
- * should be 10 and if JDK < 17 there should be 4. Each version of the debugger has two
+ * should be 12 and if JDK < 17 there should be 4. Each version of the debugger has two
  * configs, one for XML and one for JSON.
  */
 async function getDebuggerConfigs() {
