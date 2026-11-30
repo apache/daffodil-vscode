@@ -54,17 +54,43 @@ suite('Daffodil Version', () => {
       assert.ok(options.includes('value="4.0.0"'))
       assert.ok(options.includes('value="4.1.0"'))
       assert.ok(options.includes('value="4.2.0"'))
-      assert.ok(options.includes('selected'))
+      assert.ok(options.includes('value="4.3.0"'))
+      assert.ok(options.includes('value="4.1.0" selected'))
       assert.ok(options.includes('>4.1.0<'))
     })
 
-    test('launch wizard defaults the Daffodil version to 4.2.0', () => {
-      assert.strictEqual(DEFAULT_DAFFODIL_VERSION, '4.2.0')
+    test('launch wizard defaults the Daffodil version to 4.3.0', () => {
+      assert.strictEqual(DEFAULT_DAFFODIL_VERSION, '4.3.0')
       assert.ok(
-        getDaffodilVersionOptions(undefined).includes('value="4.2.0" selected')
+        getDaffodilVersionOptions(undefined).includes('value="4.3.0" selected')
       )
       assert.ok(
-        getDaffodilVersionOptions('9.9.9').includes('value="4.2.0" selected')
+        getDaffodilVersionOptions('9.9.9').includes('value="4.3.0" selected')
+      )
+    })
+
+    test('launch configuration defaults use Daffodil 4.3.0', () => {
+      const debuggerConfig = packageMapped.contributes.debuggers[0]
+      const debuggerProperties =
+        debuggerConfig.configurationAttributes.launch.properties.dfdlDebugger
+      assert.strictEqual(
+        debuggerProperties.properties.daffodilVersion.default,
+        '4.3.0'
+      )
+      assert.strictEqual(debuggerProperties.default.daffodilVersion, '4.3.0')
+      assert.strictEqual(
+        debuggerConfig.initialConfigurations[0].dfdlDebugger.daffodilVersion,
+        '4.3.0'
+      )
+      assert.strictEqual(
+        debuggerConfig.configurationSnippets[0].body.dfdlDebugger
+          .daffodilVersion,
+        '4.3.0'
+      )
+      assert.strictEqual(
+        packageMapped.contributes.configuration[0].properties.dfdlDebugger
+          .default.daffodilVersion,
+        '4.3.0'
       )
     })
   })

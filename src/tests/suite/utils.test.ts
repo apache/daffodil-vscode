@@ -66,7 +66,7 @@ suite('Utils Test Suite', () => {
       },
     },
     dfdlDebugger: {
-      daffodilVersion: '4.2.0',
+      daffodilVersion: '4.3.0',
       timeout: '10s',
       logging: {
         level: 'INFO',
@@ -88,6 +88,16 @@ suite('Utils Test Suite', () => {
     for (const value of Object.values(actualMetadata)) {
       assert.strictEqual(typeof value, 'string')
     }
+  })
+
+  test('Existing config keeps its Daffodil version', () => {
+    const config = utils.getConfig({
+      name,
+      request,
+      type,
+      dfdlDebugger: { ...defaultConfig.dfdlDebugger, daffodilVersion: '4.2.0' },
+    })
+    assert.strictEqual(config.dfdlDebugger.daffodilVersion, '4.2.0')
   })
 
   test('Get current config', async () => {

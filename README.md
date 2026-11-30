@@ -69,12 +69,13 @@ The debugger backend is built for multiple Scala and Daffodil versions so the ex
 | --- | --- | --- |
 | `debugger2_12` | 2.12.20 | 3.10.0 |
 | `debugger` | 2.13.18 | 3.11.0 |
-| `debugger3` | 3.3.8 | 4.0.0, 4.1.0, 4.2.0 |
+| `debugger3` | 3.3.8 | 4.0.0, 4.1.0, 4.2.0, 4.3.0 |
 
 Notes:
 
 * The Scala 3 debugger target requires Java 17 or later.
-* Daffodil 4.x runtime API differences are handled in the debugger backend so infoset serialization remains compatible with Daffodil 4.0.0, 4.1.0, and 4.2.0.
+* Daffodil 4.x runtime API differences are handled in the debugger backend so infoset serialization remains compatible with Daffodil 4.0.0, 4.1.0, 4.2.0, and 4.3.0.
+* New launch configurations default to Daffodil 4.3.0. Existing configurations retain their selected version.
 * For Daffodil library and CLI release information, see [Apache Daffodil Library and CLI](https://daffodil.apache.org/libraryAndCLI/).
 
 # Parser Cache Reuse
