@@ -59,7 +59,7 @@
     "@omega-edit/client": "2.0.0",
     "@omega-edit/server": "2.0.0",
     "@viperproject/locate-java-home": "1.1.17",
-    "@vscode/debugadapter": "1.67.0",
+    "@vscode/debugadapter": "1.68.0",
     "@vscode/webview-ui-toolkit": "^1.2.2",
     "await-notify": "1.0.1",
     "hexy": "0.3.5",
