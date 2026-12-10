@@ -15,10 +15,16 @@
  * limitations under the License.
  */
 
+import cats.effect.unsafe.implicits.global
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 import java.nio.file.Paths
 import munit.FunSuite
-import org.apache.daffodil.debugger.dap.Parse
+import org.apache.daffodil.debugger.dap.{Debugger, Parse, Support}
+import org.apache.daffodil.runtime1.infoset.DIDocument
+import org.apache.daffodil.runtime1.processors.parsers.{Parser, PState}
+import scala.collection.mutable.ListBuffer
 
 class ParseSuite extends FunSuite {
   val name = "Default Config"
@@ -189,6 +195,48 @@ class ParseSuite extends FunSuite {
 
   test("Infoset walker runtime API is compatible") {
     assertEquals(Parse.InfosetEvent.isCompatibleRuntimeForInfosetSerialization(), true)
+  }
+
+  test("JSON snapshots omit unfinished values and preserve completed output") {
+    val value = "abcdefghijklmnopqrstuvwxy"
+    val schema = Paths.get("../../../src/tests/data/txttest.dfdl.xsd")
+    val (snapshots, output) = jsonSnapshots(schema, value)
+
+    assert(snapshots.exists(!_.has("name")), "expected a snapshot before the element has a value")
+    assert(snapshots.exists(obj => obj.has("name") && obj.get("name").getAsString == value))
+    assertEquals(output.get("name").getAsString, value)
+  }
+
+  private def jsonSnapshots(schema: java.nio.file.Path, value: String): (List[JsonObject], JsonObject) = {
+    val snapshots = ListBuffer.empty[JsonObject]
+    val debugger = new Debugger {
+      override def init(state: PState, processor: Parser): Unit = ()
+      override def fini(processor: Parser): Unit = ()
+      override def startElement(state: PState, processor: Parser): Unit = snapshot(state)
+      override def endElement(state: PState, processor: Parser): Unit = snapshot(state)
+
+      private def snapshot(state: PState): Unit = {
+        var node = state.infoset
+        while (node.diParent != null) node = node.diParent
+        node match {
+          case doc: DIDocument if doc.numChildren == 0 => ()
+          case _ =>
+            val event = Parse.InfosetEvent("json", node)
+            snapshots += JsonParser.parseString(event.content).getAsJsonObject
+        }
+      }
+    }
+
+    val factory = Support.getProcessorFactory(schema.toAbsolutePath(), None, None, Map.empty)
+    assert(!factory.isError(), Support.parseDiagnosticList(factory.getDiagnostics).mkString("\n"))
+    val (processor, _) = Support.dataProcessorWithDebugger(factory.onPath("/"), debugger, Map.empty).unsafeRunSync()
+    val input = new ByteArrayInputStream(value.getBytes("UTF-8"))
+    val output = new ByteArrayOutputStream()
+    val result =
+      processor.parse(Support.getInputSourceDataInputStream(input), Support.getInfosetOutputter("json", output))
+
+    assert(!result.isError(), Support.parseDiagnosticList(result.getDiagnostics).mkString("\n"))
+    (snapshots.toList, JsonParser.parseString(output.toString("UTF-8")).getAsJsonObject)
   }
 
   def buildJson(): Unit = {
