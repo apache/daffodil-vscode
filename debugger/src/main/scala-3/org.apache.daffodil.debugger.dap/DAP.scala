@@ -27,5 +27,6 @@ package object dap {
   type Diagnostic = org.apache.daffodil.api.Diagnostic
   type SDiagnostic = org.apache.daffodil.api.Diagnostic
   type InfosetOutputter = org.apache.daffodil.api.infoset.InfosetOutputter
+  type InfosetSimpleElement = org.apache.daffodil.api.infoset.InfosetSimpleElement
   type DataProcessor = org.apache.daffodil.api.DataProcessor
 }

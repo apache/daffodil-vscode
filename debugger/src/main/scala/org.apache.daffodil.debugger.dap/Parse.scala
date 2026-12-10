@@ -33,7 +33,7 @@ import java.net.URI
 import java.nio.file._
 import org.apache.commons.io.FileUtils
 import org.apache.daffodil.debugger.dap.{BuildInfo => DAPBuildInfo}
-import org.apache.daffodil.runtime1.infoset.{DIDocument, DIElement}
+import org.apache.daffodil.runtime1.infoset.{DIDocument, DIElement, DISimple, JsonInfosetOutputter}
 import org.apache.daffodil.runtime1.processors._
 import org.apache.daffodil.runtime1.processors.dfa.DFADelimiter
 import org.apache.daffodil.runtime1.processors.parsers._
@@ -1260,6 +1260,14 @@ object Parse {
       extends Events.DebugEvent("daffodil.dataLeftOver")
   case class InfosetEvent(content: String, mimeType: String) extends Events.DebugEvent("daffodil.infoset")
   object InfosetEvent {
+    private class SnapshotJsonOutputter(stream: OutputStream) extends JsonInfosetOutputter(stream, true) {
+      override def startSimple(simple: InfosetSimpleElement): Unit = simple match {
+        // The normal JSON outputter reads every value, including elements not yet parsed.
+        case node: DISimple if !node.isNilled && !node.hasValue => ()
+        case _                                                  => super.startSimple(simple)
+      }
+    }
+
     def apply(format: String, node: DIElement): InfosetEvent =
       InfosetEvent(
         infosetToString(format, node),
@@ -1272,7 +1280,10 @@ object Parse {
 
     private def infosetToString(format: String, ie: DIElement): String = {
       val bos = new java.io.ByteArrayOutputStream()
-      val outputter = Support.getInfosetOutputter(format, bos)
+      val outputter = format match {
+        case "json" => new SnapshotJsonOutputter(bos)
+        case _      => Support.getInfosetOutputter(format, bos)
+      }
 
       // Daffodil runtime walker APIs differ across 4.x releases.
       // Use reflection to support older InfosetWalker companion, newer streaming walker class APIs, and

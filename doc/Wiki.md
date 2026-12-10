@@ -355,6 +355,8 @@ Once the `launch.json` file has been created it will look something like this
 
 This default configuration will prompt the user to select the DFDL Schema and data files.  If desired, the "program" and "data" elements can be mapped to the user's files to avoid being prompted each time.
 
+When debugging with `"infosetFormat": "json"`, intermediate infoset snapshots omit simple elements until their values have been parsed. The final JSON output is unaffected.
+
 📝 Note: Use `${workspaceFolder}` for files in the VS Code workspace and use absolute paths for files outside the workspace.
 
 ```json
