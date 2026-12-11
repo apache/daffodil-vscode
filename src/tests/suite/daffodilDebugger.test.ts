@@ -27,8 +27,32 @@ import { before, after, Suite, Test } from 'mocha'
 import { DFDLDebugger } from '../../classes/dfdlDebugger'
 import { DataEditorConfig } from '../../classes/dataEditor'
 import { getJavaHome } from '../../daffodilDebugger'
+import { runDaffodilCommand } from '../../daffodilDebugger/utils'
 import { delay } from '../../utils'
 import { TDMLConfig } from 'classes/tdmlConfig'
+
+suite('Daffodil CLI launcher', () => {
+  test('runs a non-executable Bash launcher with quoted arguments', async function () {
+    if (process.platform === 'win32') {
+      this.skip()
+    }
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daffodil cli's "))
+    const cliPath = path.join(dir, 'daffodil')
+    try {
+      fs.writeFileSync(cliPath, '#!/usr/bin/env bash\nprintf "%s\\n" "$@"\n', {
+        mode: 0o644,
+      })
+      assert.strictEqual(fs.statSync(cliPath).mode & 0o111, 0)
+      const args = ['save-parser', "schema's file.dfdl.xsd", '$value']
+      const result = await runDaffodilCommand(cliPath, args)
+      assert.strictEqual(result.code, 0)
+      assert.strictEqual(result.output, args.join('\n'))
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
 
 interface TestDebuggerConfig {
   debugger: DFDLDebugger
