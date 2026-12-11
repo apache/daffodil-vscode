@@ -24,9 +24,9 @@ const SUPPORTED_DAFFODIL_VERSIONS = [
   '4.0.0',
   '4.1.0',
   '4.2.0',
-  '4.3.0',
+  '4.3.1',
 ]
-const DEFAULT_DAFFODIL_VERSION = '4.3.0'
+const DEFAULT_DAFFODIL_VERSION = '4.3.1'
 
 // Function to get config index
 function getConfigIndex() {
