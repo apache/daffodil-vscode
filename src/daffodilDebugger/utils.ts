@@ -207,11 +207,16 @@ const quoteArg = (value: string): string => {
   return `'${value.replace(/'/g, "'\\''")}'`
 }
 
-const runDaffodilCommand = async (
-  command: string,
+export const runDaffodilCommand = async (
+  cliPath: string,
+  args: string[],
   env?: NodeJS.ProcessEnv
-): Promise<{ code: number; output: string }> =>
-  await new Promise((resolve) => {
+): Promise<{ code: number; output: string }> => {
+  const command = [
+    ...(process.platform === 'win32' ? [] : ['bash']),
+    ...[cliPath, ...args].map(quoteArg),
+  ].join(' ')
+  return await new Promise((resolve) => {
     child_process.exec(
       command,
       {
@@ -231,6 +236,7 @@ const runDaffodilCommand = async (
       }
     )
   })
+}
 
 const parserCachePath = (
   schemaPath: string,
@@ -353,12 +359,11 @@ export async function validateSchemaWithDaffodilCLI(
   fs.mkdirSync(path.dirname(parserOutPath), { recursive: true })
   args.push(parserOutPath)
 
-  const command = [cliPath, ...args].map(quoteArg).join(' ')
   const env = javaHome
     ? { ...process.env, JAVA_HOME: javaHome.path }
     : process.env
 
-  const result = await runDaffodilCommand(command, env)
+  const result = await runDaffodilCommand(cliPath, args, env)
 
   if (result.code !== 0) {
     if (fs.existsSync(parserOutPath)) {
