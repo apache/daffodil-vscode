@@ -120,7 +120,7 @@ async function getDaffodilVersionsToTest(): Promise<Array<string>> {
   const isAtLeastJdk17: boolean = parseFloat(javaHome?.version ?? '0') >= 17
 
   const dfdlVersions = ['3.10.0', '3.11.0']
-  if (isAtLeastJdk17) dfdlVersions.push('4.0.0', '4.1.0', '4.2.0', '4.3.0')
+  if (isAtLeastJdk17) dfdlVersions.push('4.0.0', '4.1.0', '4.2.0', '4.3.1')
   return dfdlVersions
 }
 

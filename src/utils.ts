@@ -227,7 +227,7 @@ export function getConfig(jsonArgs: object): vscode.DebugConfiguration {
         (launchConfigArgs as any).dfdlDebugger?.daffodilVersion ?? '',
     },
     dfdlDebugger: defaultConf.get('dfdlDebugger', {
-      daffodilVersion: '4.3.0',
+      daffodilVersion: '4.3.1',
       timeout: '10s',
       logging: {
         level: 'INFO',

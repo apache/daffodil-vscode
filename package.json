@@ -744,7 +744,7 @@
                 "properties": {
                   "daffodilVersion": {
                     "type": "string",
-                    "default": "4.3.0",
+                    "default": "4.3.1",
                     "description": "Daffodil version to use."
                   },
                   "timeout": {
@@ -781,7 +781,7 @@
                   }
                 },
                 "default": {
-                  "daffodilVersion": "4.3.0",
+                  "daffodilVersion": "4.3.1",
                   "timeout": "10s",
                   "logging": {
                     "level": "INFO",
@@ -828,7 +828,7 @@
               }
             },
             "dfdlDebugger": {
-              "daffodilVersion": "4.3.0",
+              "daffodilVersion": "4.3.1",
               "timeout": "10s",
               "logging": {
                 "level": "INFO",
@@ -877,7 +877,7 @@
                 }
               },
               "dfdlDebugger": {
-                "daffodilVersion": "4.3.0",
+                "daffodilVersion": "4.3.1",
                 "timeout": "10s",
                 "logging": {
                   "level": "INFO",
@@ -1006,7 +1006,7 @@
             "type": "object",
             "description": "Configuration for debugger. Settings are daffodilVersion, timeout and logging (level and file)",
             "default": {
-              "daffodilVersion": "4.3.0",
+              "daffodilVersion": "4.3.1",
               "timeout": "10s",
               "logging": {
                 "level": "INFO",

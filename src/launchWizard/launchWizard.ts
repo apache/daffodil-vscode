@@ -26,7 +26,7 @@ import * as path from 'path'
 
 let launchWizard: LaunchWizard | undefined
 
-export const DEFAULT_DAFFODIL_VERSION = '4.3.0'
+export const DEFAULT_DAFFODIL_VERSION = '4.3.1'
 export const SUPPORTED_DAFFODIL_VERSIONS = [
   '3.9.0',
   '3.10.0',
@@ -34,7 +34,7 @@ export const SUPPORTED_DAFFODIL_VERSIONS = [
   '4.0.0',
   '4.1.0',
   '4.2.0',
-  '4.3.0',
+  '4.3.1',
 ]
 
 export function getDaffodilVersionOptions(selectedVersion?: string): string {
