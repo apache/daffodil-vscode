@@ -109,6 +109,7 @@ This guide assumes VS Code and a Java Runtime Environment (Java 8 or greater) ar
 * [Install VS Code, version 1.82.0 or greater](https://code.visualstudio.com/download)
 * [Install Java Runtime 8 or greater](https://docs.oracle.com/goldengate/1212/gg-winux/GDRAD/java.htm#BGBFJHAB)
 * On Linux, glibc 2.31 or greater is required
+* Java 17 or higher may be required, depending on the Daffodil version. Please refer to the requirements for your version of [Daffodil](https://daffodil.apache.org/libraryAndCLI/).
 
 # Installing the Apache Daffodil™ Extension for Visual Studio Code
 
@@ -601,7 +602,7 @@ Close the DFDL schema in the editor window.  Click the explore tab to verify fil
 </details>
 
 To Append a new test case to an existing TDML file, use similar steps for Generating a TDML file:
-* Open a TDML file in a tdml editor
+* Open a TDML file in a tdml text editor
 * From inside the file, Change the test case name and save the file
 * Open the command view, select Append TDML
 * The Append option will append the TDML from the temp directory to the currently open TDML if the two files are different
