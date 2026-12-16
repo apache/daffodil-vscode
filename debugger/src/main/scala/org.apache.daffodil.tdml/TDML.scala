@@ -94,39 +94,17 @@ object TDML {
 
     testCase
   }
-  // Convert an absolute path into a path relative to the current working directory
-  //
-  // path: Absolute path to convert into a relative path
-  // tdmlPath: Absolute path to the TDML file to make
-  //
-  // Returns the relative path. Note that this path is given as a string.
+
+  // Keep an absolute reference when the TDML file is on a different Windows drive.
   def convertToRelativePath(path: Path, tdmlPath: String): String = {
-    // Get the absolute path of the workspace directory
-    // The path is the path to a file. To get the proper relative path, we need
-    //   to start at the parent of the file.
-    var workingDir = Paths.get(tdmlPath).toAbsolutePath().getParent()
-    var prefix = ""
-
-    // This is used to back up the path tree in order to find the first common ancestor of both paths
-    // If a user wants to use a file not in or under the current working directory, this will be required to
-    //   produce the expected output.
-    // A possible use case of this is where a user has a data folder and a schema folder that are siblings.
-    while (!path.startsWith(workingDir) && Paths.get(workingDir.toString()).getParent() != null) {
-      workingDir = Paths.get(workingDir.toString()).getParent()
-      // Need to add the dots to represent that we've gone back a step up the path
-      prefix += ".." + File.separator
-    }
-
-    prefix + new File(workingDir.toString())
-      .toURI()
-      .relativize(new File(path.toString()).toURI())
-      .getPath()
-      .toString()
-      .trim()
+    val tdmlDir = Paths.get(tdmlPath).toAbsolutePath().getParent().normalize()
+    val target = path.toAbsolutePath().normalize()
+    val reference = if (tdmlDir.getRoot() == target.getRoot()) tdmlDir.relativize(target) else target
+    reference.toString().replace(File.separatorChar, '/')
   }
 
   // Generate a new TDML file.
-  // Paths given to this function should be absolute as they will be converted to relative paths
+  // Store paths relative to the TDML file whenever possible.
   //
   // infosetPath:     Path to the infoset
   // schemaPath:      Path to the DFDL Schema
@@ -152,7 +130,7 @@ object TDML {
 
   // Generate a new TDML file.
   // There is a suiteName attribute in the root element (TestSuite) of the document. This is set to $tdmlName
-  // Paths given to this function should be relative as it should be expected for the TDML files to be shared on the mailing list
+  // Prefer relative paths so that the TDML file can be shared.
   //
   // infosetPath:     Path to the infoset
   // schemaPath:      Path to the DFDL Schema
@@ -231,9 +209,9 @@ object TDML {
   // tdmlPath:        File path of TDML file to extract test case from
   //
   // Returns a tuple containing the following (Path to DFDL Schema, Path to Data File)
-  // All paths returned could be either relative or absolute - it depends on what exists in the TDML file
+  // Resolve relative references against the TDML file's directory.
   def execute(tdmlName: String, tdmlPath: String): Option[(Path, Path)] = {
-    val basePath = Paths.get(tdmlPath).toAbsolutePath().getParent().toString()
+    val basePath = Paths.get(tdmlPath).toAbsolutePath().getParent()
 
     val testCaseList =
       JAXBContext
@@ -249,19 +227,14 @@ object TDML {
         ptc.getTutorialOrDocumentOrInfoset().asScala.collectFirst { case doc: DocumentType =>
           // The right part of the tuple only takes the first DocumentPart inside the Document.
           // In the case that there are more than one, any extras will be ignored.
-          val schemaPath = Paths.get(basePath + File.separator + ptc.getModel()).normalize()
-          val dataPath = Paths
-            .get(
-              basePath + File.separator + doc
-                .getContent()
-                .get(1)
-                .asInstanceOf[JAXBElement[DocumentPartType]]
-                .getValue()
-                .getValue()
-                .trim()
-            )
-            .normalize()
-          (schemaPath, dataPath)
+          val dataFile = doc
+            .getContent()
+            .get(1)
+            .asInstanceOf[JAXBElement[DocumentPartType]]
+            .getValue()
+            .getValue()
+            .trim()
+          (basePath.resolve(ptc.getModel()).normalize(), basePath.resolve(dataFile).normalize())
         }
     }.flatten
   }
