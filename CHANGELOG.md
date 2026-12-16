@@ -42,6 +42,7 @@ This file outlines the release notes and known issues for the "daffodil-vscode" 
   - Changed unrecognized external variables from fatal launch errors to warnings, allowing debugging to continue while skipping those variables. 
 - Fixed **Open Infoset View** and **Open Infoset Diff View** availability in Daffodil Explorer when the active tab is not the schema editor.
 - Shortened oversized debugger error popups to the first 200 characters and directed users to `daffodil-debugger.log` for the full message.
+- Fixed issue with debugging session failing to start due to space in the path to the daffodil-debugger.bat file.
 
 ### Data Editor
 
