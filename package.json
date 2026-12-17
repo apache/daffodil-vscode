@@ -66,7 +66,7 @@
     "iso-639-1": "^3.1.7",
     "jsep": "^1.4.0",
     "jsonc-parser": "3.3.1",
-    "semver": "7.7.3",
+    "semver": "^7.8.6",
     "unzip-stream": "0.3.4",
     "wait-port": "1.1.0",
     "xdg-app-paths": "8.3.0",
@@ -91,7 +91,7 @@
     "concurrently": "^9.2.5",
     "css-loader": "^7.1.5",
     "esbuild": "^0.28.1",
-    "fast-xml-parser": "^5.12.0",
+    "fast-xml-parser": "^5.12.1",
     "glob": "^14.0.6",
     "mocha": "11.8.0",
     "picocolors": "^1.1.1",
@@ -109,9 +109,8 @@
     "tsconfig-paths": "^4.2.0",
     "tsx": "^4.23.15",
     "typescript": "5.2.2",
-    "vite": "^6.4.5",
-    "vitest": "^4.1.12",
-    "vscode-extension-tester": "5.9.1"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"    
   },
   "resolutions": {
     "diff": ">=8.0.3",
@@ -121,7 +120,10 @@
     "uuid": ">=11.1.1",
     "@grpc/grpc-js": ">=1.13.6",
     "glob": ">=14.0.2",
-    "minimatch": ">=11.0.1"
+    "minimatch": ">=11.0.10",
+    "vite": ">=6.4.6",
+    "css-what": ">=8.1.0",
+    "semver": ">=7.8.6"
   },
   "main": "./dist/ext/extension.js",
   "activationEvents": [
