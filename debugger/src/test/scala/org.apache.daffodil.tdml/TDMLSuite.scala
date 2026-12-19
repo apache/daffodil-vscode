@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import org.apache.daffodil.debugger.dap.Portability
 import org.apache.daffodil.tdml.{DocumentPartType, DocumentType, InfosetType, TDML}
 
 import java.nio.file.Files
@@ -129,10 +130,31 @@ class TDMLSuite extends munit.FunSuite {
     assertEquals(executePaths, Option[(Path, Path)]((schemaPathExecute.normalize(), dataPathExecute.normalize())))
   }
 
+  test("Execute preserves absolute schema and data paths") {
+    TDML.generate(
+      infosetPath.toString(),
+      schemaPath.toString(),
+      dataPath.toString(),
+      tdmlName,
+      tdmlPath.toString(),
+      Map.empty[String, String]
+    )
+
+    assertEquals(TDML.execute(tdmlName, tdmlPath.toString()), Option((schemaPath.normalize(), dataPath.normalize())))
+  }
+
   test("Test convertToRelativePath") {
     val relativePath = TDML.convertToRelativePath(basePath, tdmlPath.toString())
 
     assertEquals(relativePath, basePathStr)
+  }
+
+  test("Keep the absolute path when the TDML file is on another Windows drive") {
+    assume(Portability.osIsWindows())
+    val schema = Paths.get("D:/test files/schema.xsd")
+    val reference = TDML.convertToRelativePath(schema, "C:/temp/generatedTDML.tdml")
+
+    assertEquals(Paths.get(reference), schema)
   }
 
   test("Test createTestCase") {
