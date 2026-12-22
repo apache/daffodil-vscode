@@ -19,7 +19,12 @@ import * as vscode from 'vscode'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { getConfig, setCurrentConfig, terminalName } from '../utils'
+import {
+  getConfig,
+  setCurrentConfig,
+  substituteVSCodeEnvVariables,
+  terminalName,
+} from '../utils'
 import {
   runDebugger,
   stopDebugger,
@@ -381,12 +386,16 @@ export async function getDebugger(
     setCurrentConfig(config)
 
     if (config.validateSchemaBeforeDebug) {
+      // VS Code only substitutes variables such as ${workspaceFolder} after the
+      // debug configuration is resolved, so do it here for the schema path
+      const schemaPath = substituteVSCodeEnvVariables(config.schema.path)
+
       outputChannel.appendLine(
-        `[INFO] Running pre-debug schema compilation for ${config.schema.path}`
+        `[INFO] Running pre-debug schema compilation for ${schemaPath}`
       )
 
       const validationResult = await validateSchemaWithDaffodilCLI(
-        config.schema.path,
+        schemaPath,
         config.dfdlDebugger,
         config.schema.rootName,
         config.schema.rootNamespace,
