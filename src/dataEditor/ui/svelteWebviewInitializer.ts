@@ -17,10 +17,10 @@
 
 import * as vscode from 'vscode'
 import * as fs from 'fs'
-import { MessageResponseMap, PostMessageArgs } from 'ext_types'
+import { MessageResponseMap, PostMessageArgs } from '../../ext_types'
 import { DisplayState } from './displayState'
 import { VSMessagePackage } from '../../ext_types'
-import { isDFDLDebugSessionActive } from '../include/utils'
+import { getDFDLDebugSessionId } from '../include/utils'
 import path from 'path'
 
 export interface DataEditorUI extends vscode.Disposable {
@@ -133,20 +133,18 @@ class SvelteWebviewInitializer {
   constructor() {}
   getAttributes(targetFilePath: string): WebviewAttributes {
     const title = path.basename(targetFilePath)
-    const isDebugAttached = isDFDLDebugSessionActive(targetFilePath)
+    const debugSessionId = getDFDLDebugSessionId(targetFilePath)
 
     return {
-      column: isDebugAttached
-        ? vscode.ViewColumn.Two
-        : vscode.ViewColumn.Active,
-      msgId: this.formatMsgId(title, isDebugAttached),
+      column: debugSessionId ? vscode.ViewColumn.Two : vscode.ViewColumn.Active,
+      msgId: debugSessionId || this.formatMsgId(title),
       title,
     }
   }
-  private formatMsgId(id: string, isDFDLDebugAttached: boolean = false) {
+  private formatMsgId(id: string) {
     let idStr = id.substring(0, UI_MSG_ID_MAX_LEN)
     idStr = idStr.replaceAll(' ', '_')
-    return isDFDLDebugAttached ? 'dfdl-' + idStr : idStr
+    return idStr
   }
   createSveltePanel(attr: WebviewAttributes): SvelteUIWebviewPanel {
     const opts = this.getWebviewOptions()

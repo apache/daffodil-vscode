@@ -21,7 +21,9 @@ import {
   getSvelteWebviewInitializer,
   startSvelteWebviewInitializer,
 } from '../../../dataEditor/ui/svelteWebviewInitializer'
-import { isUIDebugAttached } from 'stores/states.svelte'
+import { isUIDebugAttached, setUIDebugSessionId } from 'stores/states.svelte'
+import { getDFDLDebugSessionId } from '../../../dataEditor/include/utils'
+import { vscode as webviewVSCode } from 'utilities/vscode'
 
 vi.mock('vscode', () => ({
   debug: { activeDebugSession: undefined },
@@ -31,7 +33,7 @@ vi.mock('vscode', () => ({
 
 const debug = vscode.debug as unknown as {
   activeDebugSession:
-    | { type: string; configuration: { data: string } }
+    | { id: string; type: string; configuration: { data: string } }
     | undefined
 }
 startSvelteWebviewInitializer({} as vscode.ExtensionContext)
@@ -40,30 +42,101 @@ const dataFile = '/test/input data.bin'
 
 afterEach(() => {
   debug.activeDebugSession = undefined
+  setUIDebugSessionId('')
+  vi.unstubAllGlobals()
 })
 
 describe('Data editor debugger attachment', () => {
   it('enables the viewport bytePos1b listener for the DFDL input file', () => {
     debug.activeDebugSession = {
+      id: 'session-a',
       type: 'dfdl',
       configuration: { data: dataFile },
     }
     const attributes = initializer.getAttributes(dataFile)
 
-    expect(isUIDebugAttached(attributes.msgId)).toBe(true)
+    expect(attributes.msgId).toBe('session-a')
+    setUIDebugSessionId(getDFDLDebugSessionId(dataFile))
+    expect(isUIDebugAttached('session-a')).toBe(true)
     expect(attributes.column).toBe(vscode.ViewColumn.Two)
     expect(attributes.title).toBe('input data.bin')
   })
 
   it.each([
     undefined,
-    { type: 'dfdl', configuration: { data: '/test/other.bin' } },
-    { type: 'other', configuration: { data: dataFile } },
+    {
+      id: 'session-b',
+      type: 'dfdl',
+      configuration: { data: '/test/other.bin' },
+    },
+    { id: 'session-b', type: 'other', configuration: { data: dataFile } },
   ])('does not attach an unrelated editor for session %j', (session) => {
     debug.activeDebugSession = session
     const attributes = initializer.getAttributes(dataFile)
 
     expect(isUIDebugAttached(attributes.msgId)).toBe(false)
     expect(attributes.column).toBe(vscode.ViewColumn.Active)
+  })
+})
+
+describe('Data editor debug message isolation', () => {
+  it('rejects another session even when the editors have the same basename', () => {
+    debug.activeDebugSession = {
+      id: 'session-a',
+      type: 'dfdl',
+      configuration: { data: dataFile },
+    }
+    const first = initializer.getAttributes(dataFile)
+    debug.activeDebugSession = {
+      id: 'session-b',
+      type: 'dfdl',
+      configuration: { data: '/other/input data.bin' },
+    }
+    const second = initializer.getAttributes('/other/input data.bin')
+
+    expect(first.msgId).not.toBe(second.msgId)
+    setUIDebugSessionId(first.msgId)
+    expect(isUIDebugAttached(second.msgId)).toBe(false)
+    expect(isUIDebugAttached(first.msgId)).toBe(true)
+    expect(getDFDLDebugSessionId(dataFile)).toBe('')
+  })
+
+  it('filters both the editor ID and originating debug session before updating UI', () => {
+    const target = new EventTarget()
+    vi.stubGlobal('window', target)
+    const highlight = vi.fn()
+    webviewVSCode.getMessenger('editor-a').addListener('bytePos1b', (data) => {
+      if (isUIDebugAttached(data.debugSessionId)) highlight(data.bytePos1b)
+    })
+    const sendPosition = (id: string, debugSessionId: string) => {
+      const event = new Event('bytePos1b')
+      Object.assign(event, {
+        detail: { id, data: { bytePos1b: 42, debugSessionId } },
+      })
+      target.dispatchEvent(event)
+    }
+
+    // An editor opened before debugging must ignore positions until attached.
+    sendPosition('editor-a', 'session-a')
+    setUIDebugSessionId('session-a')
+    sendPosition('editor-b', 'session-a')
+    sendPosition('editor-a', 'session-b')
+    sendPosition('editor-a', '')
+    expect(highlight).not.toHaveBeenCalled()
+    sendPosition('editor-a', 'session-a')
+    expect(highlight).toHaveBeenCalledExactlyOnceWith(42)
+
+    // Restarting and terminating a session invalidates queued old positions.
+    highlight.mockClear()
+    setUIDebugSessionId('session-b')
+    sendPosition('editor-a', 'session-a')
+    expect(highlight).not.toHaveBeenCalled()
+    sendPosition('editor-a', 'session-b')
+    expect(highlight).toHaveBeenCalledExactlyOnceWith(42)
+    highlight.mockClear()
+    setUIDebugSessionId('')
+    sendPosition('editor-a', 'session-b')
+    sendPosition('editor-a', '')
+    expect(highlight).not.toHaveBeenCalled()
   })
 })

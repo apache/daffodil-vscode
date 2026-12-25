@@ -16,11 +16,18 @@
  */
 import { debug, window } from 'vscode'
 
+export function getDFDLDebugSessionId(
+  file: string,
+  session = debug.activeDebugSession
+): string {
+  if (session?.type !== 'dfdl' || session.configuration.data !== file) {
+    return ''
+  }
+  return session.id
+}
+
 export function isDFDLDebugSessionActive(file: string): boolean {
-  if (debug.activeDebugSession === undefined) return false
-  if (debug.activeDebugSession!.type !== 'dfdl') return false
-  if (debug.activeDebugSession!.configuration.data !== file) return false
-  return true
+  return getDFDLDebugSessionId(file) !== ''
 }
 
 export function toEncoding(encoding: string): BufferEncoding {

@@ -19,6 +19,7 @@ import {
   ChangesInfoResponse,
   CountResponse,
   DFDLDataBytePos,
+  type DFDLDebugSession,
   EditedDataRequest,
   EditedDataResponse,
   EditorOnChangeRequest,
@@ -86,6 +87,7 @@ export type MessageResponseMap = {
   setUITheme: SetUIThemeResponse
   heartbeat: HeartbeatUIResponse
   bytePos1b: DFDLDataBytePos
+  debugSession: DFDLDebugSession
 }
 
 export type ExtensionMessageKeys =

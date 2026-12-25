@@ -37,6 +37,7 @@ limitations under the License.
     displayRadix,
     editorEncoding,
     dataDislayLineAmount,
+    dfdlBytePos,
   } from 'stores'
   import {
     CSSThemeClass,
@@ -65,14 +66,21 @@ limitations under the License.
     getUIMessegnerCtx,
     setUIMessegnerCtx,
   } from 'utilities/messageContext.svelte.ts'
+  import { setUIMsgId, setUIDebugSessionId } from 'stores/states.svelte.ts'
 
   let { mountTarget }: { mountTarget: HTMLElement } = $props<{
     mountTarget: HTMLElement
   }>()
 
   const uiMsgId = mountTarget.attributes['extension_msg_id'].value
+  setUIMsgId(uiMsgId)
   setUIMessegnerCtx(vscode.getMessenger(uiMsgId))
   const { addListener, postMessage } = getUIMessegnerCtx()
+
+  addListener('debugSession', ({ debugSessionId }) => {
+    setUIDebugSessionId(debugSessionId)
+    $dfdlBytePos = -1
+  })
 
   onMount(() => {
     postMessage('webviewReady')
