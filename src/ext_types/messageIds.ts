@@ -59,6 +59,7 @@ export const EditorResponseIds = [
   'setUITheme',
   'editorOnChange',
   'bytePos1b',
+  'debugSession',
 ] as const
 
 export type EditorRequestId = (typeof EditorRequestIds)[number]

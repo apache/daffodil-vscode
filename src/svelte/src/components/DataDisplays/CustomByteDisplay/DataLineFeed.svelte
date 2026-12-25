@@ -66,7 +66,7 @@ limitations under the License.
   import { isUIDebugAttached } from 'stores/states.svelte'
   import { fileMetricsState } from 'editor_components/Header/fieldsets/FileMetrics.svelte.ts'
 
-  const { id: ctxId, addListener, postMessage } = getUIMessegnerCtx()
+  const { addListener, postMessage } = getUIMessegnerCtx()
   /* DEBUG_ONLY_START */
   import { getDebugVarContext } from '../../Debug'
   const debugVarsCtx = getDebugVarContext()
@@ -565,17 +565,16 @@ limitations under the License.
         ) as HTMLDivElement
     }
   })
-  if (isUIDebugAttached(ctxId)) {
-    addListener('bytePos1b', (data) => {
-      const { bytePos1b } = data
-      const byteOffset = bytePos1b - 1
-      if (!bytePosIsDisplayable(byteOffset)) {
-        $seekOffsetInput = byteOffset.toString(addressRadix)
-        eventDispatcher('seek')
-      }
-      $dfdlBytePos = byteOffset
-    })
-  }
+  addListener('bytePos1b', (data) => {
+    if (!isUIDebugAttached(data.debugSessionId)) return
+    const { bytePos1b } = data
+    const byteOffset = bytePos1b - 1
+    if (!bytePosIsDisplayable(byteOffset)) {
+      $seekOffsetInput = byteOffset.toString(addressRadix)
+      eventDispatcher('seek')
+    }
+    $dfdlBytePos = byteOffset
+  })
 </script>
 
 <svelte:window on:mousemove={mouseover_handler} />
