@@ -33,6 +33,15 @@ suite('Data Editor Utils Test Suite', () => {
     assert.strictEqual(isDFDLDebugSession(dfdlSession), true)
   })
 
+  test('A DFDL session without data only matches a session-wide check', () => {
+    const session = {
+      type: 'dfdl',
+      configuration: { type: 'dfdl', name: 'DFDL', request: 'launch' },
+    }
+    assert.strictEqual(isDFDLDebugSession(session), true)
+    assert.strictEqual(isDFDLDebugSession(session, '/path/to/data'), false)
+  })
+
   test('A file-specific check still requires the matching data file', () => {
     assert.strictEqual(isDFDLDebugSession(dfdlSession, '/path/to/data'), true)
     assert.strictEqual(isDFDLDebugSession(dfdlSession, '/path/to/other'), false)
