@@ -180,7 +180,11 @@ export type SaveAsResponse = SaveResponse & {
   newFilePath: string
 }
 
-export type DFDLDataBytePos = {
+export type DFDLDebugSession = {
+  debugSessionId: string
+}
+
+export type DFDLDataBytePos = DFDLDebugSession & {
   bytePos1b: number
 }
 

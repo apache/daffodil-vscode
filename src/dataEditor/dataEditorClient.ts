@@ -95,6 +95,7 @@ import * as child_process from 'child_process'
 import { osCheck } from '../utils'
 import {
   DataEditorFileProvider,
+  getDFDLDebugSessionId,
   toEncoding,
   toMessageBytes,
   VSCodeDialogFileProvider,
@@ -176,6 +177,9 @@ export class DataEditorClient implements vscode.Disposable {
   private fileInfoData: DataEditorFileInfo = DefaultFileInfo
   private hasReceivedWebviewReady = false
   private omegaSessionId = ''
+  // The webview messenger ID stays fixed; this binding can change on restart.
+  private debugSessionId = ''
+  private terminatedDebugSessionIds = new Set<string>()
   private sendHeartbeatIntervalId: NodeJS.Timeout | number | undefined =
     undefined
   private disposed = false
@@ -196,17 +200,36 @@ export class DataEditorClient implements vscode.Disposable {
     private panel: DataEditorUI
   ) {
     this.panel = panel
+    this.fileToEdit = fileToEdit
+    this.debugSessionId = getDFDLDebugSessionId(fileToEdit)
 
     this.disposables = [
+      vscode.debug.onDidStartDebugSession((session) => {
+        this.attachDebugSession(session)
+      }),
+      vscode.debug.onDidChangeActiveDebugSession((session) => {
+        if (session) this.attachDebugSession(session)
+      }),
+      vscode.debug.onDidTerminateDebugSession((session) => {
+        if (session.type === 'dfdl') {
+          this.terminatedDebugSessionIds.add(session.id)
+        }
+        if (session.id === this.debugSessionId) this.setDebugSessionId('')
+      }),
       vscode.debug.onDidReceiveDebugSessionCustomEvent(async (e) => {
         const eventAsEditorMessage = extractDaffodilEvent(e)
         if (eventAsEditorMessage === undefined) return
         const { body, event } = eventAsEditorMessage
         if (event !== 'daffodil.data') return
+
+        // A manually opened editor may have missed the session's start event.
+        if (!this.debugSessionId) this.attachDebugSession(e.session)
+        if (!this.debugSessionId || e.session.id !== this.debugSessionId) return
         const { bytePos1b } = body as DaffodilData
 
         this.panel.postMessage('bytePos1b', {
           bytePos1b,
+          debugSessionId: e.session.id,
         })
       }),
     ]
@@ -217,7 +240,16 @@ export class DataEditorClient implements vscode.Disposable {
     this.context.subscriptions.push(this)
 
     this.currentViewportId = ''
-    this.fileToEdit = fileToEdit
+  }
+  private attachDebugSession(session: vscode.DebugSession): void {
+    if (this.terminatedDebugSessionIds.has(session.id)) return
+    const id = getDFDLDebugSessionId(this.fileToEdit, session)
+    if (id) this.setDebugSessionId(id)
+  }
+  private setDebugSessionId(id: string): void {
+    if (id === this.debugSessionId) return
+    this.debugSessionId = id
+    this.panel.postMessage('debugSession', { debugSessionId: id })
   }
   public addDisposable(dispoable: vscode.Disposable) {
     this.disposables.push(dispoable)
@@ -270,6 +302,9 @@ export class DataEditorClient implements vscode.Disposable {
 
     try {
       await this.panel.isReady()
+      this.panel.postMessage('debugSession', {
+        debugSessionId: this.debugSessionId,
+      })
       checkpointPath = this.configVars.checkpointPath
 
       await this.setupDataEditor()
@@ -960,6 +995,7 @@ export class DataEditorClient implements vscode.Disposable {
       const fileSize = await getComputedFileSize(this.omegaSessionId)
       if (this.fileToEdit !== fileToSave) {
         this.fileToEdit = fileToSave
+        this.setDebugSessionId(getDFDLDebugSessionId(this.fileToEdit))
         this.panel.postMessage('saveAs', {
           computedFileSize: fileSize,
           newFilePath: this.fileToEdit,

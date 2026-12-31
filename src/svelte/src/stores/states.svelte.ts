@@ -20,6 +20,10 @@ export const setUIMsgId = (id: string) => {
   uiMsgId = id
 }
 export const getUIMsgId = () => uiMsgId
+let uiDebugSessionId = $state<string>('')
+export const setUIDebugSessionId = (id: string) => {
+  uiDebugSessionId = id
+}
 export const isUIDebugAttached = (id: string) => {
-  return id.includes('dfdl-')
+  return id !== '' && id === uiDebugSessionId
 }

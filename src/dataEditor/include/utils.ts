@@ -15,12 +15,34 @@
  * limitations under the License.
  */
 import { debug, window } from 'vscode'
+import path from 'path'
+
+export function getDFDLDebugSessionId(
+  file: string,
+  session = debug.activeDebugSession
+): string {
+  if (
+    !file ||
+    session?.type !== 'dfdl' ||
+    typeof session.configuration.data !== 'string' ||
+    !session.configuration.data
+  ) {
+    return ''
+  }
+  const dataFile = path.resolve(
+    session.workspaceFolder?.uri.fsPath ?? process.cwd(),
+    session.configuration.data
+  )
+  const editorFile = path.resolve(file)
+  const sameFile =
+    process.platform === 'win32'
+      ? dataFile.toLowerCase() === editorFile.toLowerCase()
+      : dataFile === editorFile
+  return sameFile ? session.id : ''
+}
 
 export function isDFDLDebugSessionActive(file: string): boolean {
-  if (debug.activeDebugSession === undefined) return false
-  if (debug.activeDebugSession!.type !== 'dfdl') return false
-  if (debug.activeDebugSession!.configuration.data !== file) return false
-  return true
+  return getDFDLDebugSessionId(file) !== ''
 }
 
 export function toEncoding(encoding: string): BufferEncoding {
