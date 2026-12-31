@@ -26,11 +26,7 @@ import {
   ProviderResult,
   WorkspaceFolder,
 } from 'vscode'
-import {
-  getDataFileFromFolder,
-  getDebugger,
-  validateSchemaWithDaffodilCLI,
-} from '../daffodilDebugger'
+import { getDebugger, validateSchemaWithDaffodilCLI } from '../daffodilDebugger'
 import { getConfig, getCurrentConfig, getTDMLTestCaseItems } from '../utils'
 import { FileAccessor } from './daffodilRuntime'
 import { TDMLConfig } from '../classes/tdmlConfig'
@@ -919,37 +915,7 @@ class DaffodilConfigurationProvider
       }
     }
 
-    let dataFolder = config.data
-
-    if (
-      dataFolder.includes('${workspaceFolder}') &&
-      vscode.workspace.workspaceFolders &&
-      dataFolder.split('.').length === 1
-    ) {
-      dataFolder = vscode.workspace.workspaceFolders[0].uri.fsPath
-    }
-
-    if (
-      !dataFolder.includes('${command:AskForSchemaName}') &&
-      !dataFolder.includes('${command:AskForDataName}') &&
-      !dataFolder.includes('${workspaceFolder}') &&
-      config.tdmlConfig?.action !== 'execute' &&
-      vscode.workspace.workspaceFolders &&
-      dataFolder !== vscode.workspace.workspaceFolders[0].uri.fsPath &&
-      dataFolder.split('.').length === 1 &&
-      fs.lstatSync(dataFolder).isDirectory()
-    ) {
-      return getDataFileFromFolder(dataFolder).then((dataFile) => {
-        config.data = dataFile
-        return getDebugger(this.context, config).then((_) => {
-          return getCurrentConfig()
-        })
-      })
-    }
-
-    return getDebugger(this.context, config).then((_) => {
-      return getCurrentConfig()
-    })
+    return getDebugger(this.context, config)
   }
 }
 

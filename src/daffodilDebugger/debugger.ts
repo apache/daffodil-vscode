@@ -19,11 +19,17 @@ import * as vscode from 'vscode'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { getConfig, setCurrentConfig, terminalName } from '../utils'
+import {
+  getConfig,
+  setCurrentConfig,
+  substituteVSCodeEnvVariables,
+  terminalName,
+} from '../utils'
 import {
   runDebugger,
   stopDebugger,
   stopDebugging,
+  validateDataPath,
   validateSchemaWithDaffodilCLI,
 } from './utils'
 import {
@@ -35,23 +41,6 @@ import {
   resolveTDMLReference,
 } from '../tdmlEditor/utilities/tdmlXmlUtils'
 import { outputChannel } from '../adapter/activateDaffodilDebug'
-
-// Function to get data file given a folder
-export async function getDataFileFromFolder(dataFolder: string) {
-  return vscode.window
-    .showOpenDialog({
-      canSelectMany: false,
-      openLabel: 'Select',
-      canSelectFiles: true,
-      canSelectFolders: false,
-      defaultUri: vscode.Uri.parse(dataFolder),
-    })
-    .then((fileUri) => {
-      if (fileUri && fileUri[0]) {
-        return fileUri[0].fsPath
-      }
-    })
-}
 
 function normalizeWindowsOsType(value: string, version?: string): string {
   const normalized = value
@@ -366,6 +355,10 @@ export async function getDebugger(
       config.data = dataPath
     }
 
+    if (!(await validateDataPath(config))) {
+      return await stopDebugging().then((_) => undefined)
+    }
+
     let workspaceFolder = vscode.workspace.workspaceFolders[0].uri.fsPath
 
     if (!ensureInfosetOutputWritable(config, workspaceFolder)) {
@@ -381,12 +374,23 @@ export async function getDebugger(
     setCurrentConfig(config)
 
     if (config.validateSchemaBeforeDebug) {
+      // VS Code only substitutes variables such as ${workspaceFolder} after the
+      // debug configuration is resolved, so do it here for the schema path
+      const schemaPath = substituteVSCodeEnvVariables(config.schema.path)
+      const unresolved = [...new Set(schemaPath.match(/\$\{[^{}]*\}/g) ?? [])]
+      if (unresolved.length > 0) {
+        vscode.window.showErrorMessage(
+          `Could not resolve schema path variable(s): ${unresolved.join(', ')}. Check the variable names in schema.path.`
+        )
+        return await stopDebugging().then((_) => undefined)
+      }
+
       outputChannel.appendLine(
-        `[INFO] Running pre-debug schema compilation for ${config.schema.path}`
+        `[INFO] Running pre-debug schema compilation for ${schemaPath}`
       )
 
       const validationResult = await validateSchemaWithDaffodilCLI(
-        config.schema.path,
+        schemaPath,
         config.dfdlDebugger,
         config.schema.rootName,
         config.schema.rootNamespace,
@@ -395,7 +399,29 @@ export async function getDebugger(
           useCacheIfAvailable: true,
           variables: config.variables ?? {},
         }
-      )
+      ).catch((error: NodeJS.ErrnoException) => {
+        outputChannel.appendLine(
+          `[ERROR] Schema validation failed: ${error.message}`
+        )
+        if (
+          (error.code === 'ENOENT' || error.code === 'ENOTDIR') &&
+          error.path === path.resolve(schemaPath)
+        ) {
+          vscode.window.showErrorMessage(
+            `Could not find schema file at ${schemaPath}. Check schema.path and its variable syntax.`
+          )
+        } else {
+          outputChannel.show()
+          vscode.window.showErrorMessage(
+            'Schema validation failed. See Daffodil output for details.'
+          )
+        }
+        return undefined
+      })
+
+      if (!validationResult) {
+        return await stopDebugging().then((_) => undefined)
+      }
 
       if (!validationResult.success) {
         outputChannel.appendLine(
@@ -426,4 +452,5 @@ export async function getDebugger(
       }
     }
   }
+  return config
 }
