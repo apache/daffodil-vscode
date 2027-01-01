@@ -20,9 +20,14 @@ import * as assert from 'assert'
 import * as path from 'path'
 import * as fs from 'fs'
 import * as os from 'os'
-import { PROJECT_ROOT, TEST_SCHEMA } from './common'
-import { getConfig, killProcess } from '../../utils'
-import { runDebugger, stopDebugging } from '../../daffodilDebugger'
+import { DATA_ROOT, PROJECT_ROOT, TEST_SCHEMA } from './common'
+import {
+  getConfig,
+  getCurrentConfig,
+  killProcess,
+  setCurrentConfig,
+} from '../../utils'
+import { getDebugger, runDebugger, stopDebugging } from '../../daffodilDebugger'
 import { before, after, Suite, Test } from 'mocha'
 import { DFDLDebugger } from '../../classes/dfdlDebugger'
 import { DataEditorConfig } from '../../classes/dataEditor'
@@ -50,6 +55,254 @@ suite('Daffodil CLI launcher', () => {
       assert.strictEqual(result.output, args.join('\n'))
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+suite('Schema validation before debug', () => {
+  for (const [schemaPath, expected] of [
+    ['${workFolder}/test.dfdl.xsd', '${workFolder}'],
+    ['workspaceFolder}/test.dfdl.xsd', 'workspaceFolder}'],
+  ]) {
+    test(`reports an invalid schema path: ${schemaPath}`, async () => {
+      await vscode.extensions
+        .getExtension('asf.apache-daffodil-vscode')!
+        .activate()
+
+      const previousConfig = getCurrentConfig()
+      const workspaceFolders = Object.getOwnPropertyDescriptor(
+        vscode.workspace,
+        'workspaceFolders'
+      )!
+      const showErrorMessage = Object.getOwnPropertyDescriptor(
+        vscode.window,
+        'showErrorMessage'
+      )
+      const messages: string[] = []
+      Object.defineProperty(vscode.workspace, 'workspaceFolders', {
+        configurable: true,
+        get: () => [
+          { uri: vscode.Uri.file(DATA_ROOT), name: 'data', index: 0 },
+        ],
+      })
+      Object.defineProperty(vscode.window, 'showErrorMessage', {
+        configurable: true,
+        value: (message: string) => {
+          messages.push(message)
+          return Promise.resolve(undefined)
+        },
+      })
+
+      try {
+        const config = getConfig({
+          name: 'Run',
+          request: 'launch',
+          type: 'dfdl',
+          schema: { path: schemaPath },
+          data: '${workspaceFolder}/test.txt',
+          infosetOutput: { type: 'none' },
+          validateSchemaBeforeDebug: true,
+          useExistingServer: true,
+          dfdlDebugger: {
+            daffodilVersion: '3.11.0',
+            timeout: '10s',
+            logging: { level: 'INFO', file: '' },
+          },
+        })
+
+        await getDebugger({} as vscode.ExtensionContext, config)
+        assert.strictEqual(messages.length, 1)
+        assert.ok(messages[0].includes(expected))
+        assert.match(messages[0], /schema\.path/)
+      } finally {
+        Object.defineProperty(
+          vscode.workspace,
+          'workspaceFolders',
+          workspaceFolders
+        )
+        if (showErrorMessage) {
+          Object.defineProperty(
+            vscode.window,
+            'showErrorMessage',
+            showErrorMessage
+          )
+        } else {
+          delete (vscode.window as any).showErrorMessage
+        }
+        setCurrentConfig(previousConfig)
+      }
+    })
+  }
+
+  test('resolves ${workspaceFolder} in the schema path', async () => {
+    await vscode.extensions
+      .getExtension('asf.apache-daffodil-vscode')!
+      .activate()
+
+    const previousConfig = getCurrentConfig()
+    const workspaceFolders = Object.getOwnPropertyDescriptor(
+      vscode.workspace,
+      'workspaceFolders'
+    )!
+    const showErrorMessage = Object.getOwnPropertyDescriptor(
+      vscode.window,
+      'showErrorMessage'
+    )
+    const messages: string[] = []
+    Object.defineProperty(vscode.window, 'showErrorMessage', {
+      configurable: true,
+      value: (message: string) => {
+        messages.push(message)
+        return Promise.resolve(undefined)
+      },
+    })
+
+    // The test suite runs without a workspace, so pretend that one is open
+    Object.defineProperty(vscode.workspace, 'workspaceFolders', {
+      configurable: true,
+      get: () => [{ uri: vscode.Uri.file(DATA_ROOT), name: 'data', index: 0 }],
+    })
+
+    try {
+      const config = getConfig({
+        name: 'Run',
+        request: 'launch',
+        type: 'dfdl',
+        schema: { path: '${workspaceFolder}/test.dfdl.xsd' },
+        data: '${workspaceFolder}/test.txt',
+        infosetOutput: { type: 'none' },
+        validateSchemaBeforeDebug: true,
+        useExistingServer: true,
+        dfdlDebugger: {
+          daffodilVersion: '3.11.0',
+          timeout: '10s',
+          logging: { level: 'INFO', file: '' },
+        },
+      })
+
+      await assert.doesNotReject(
+        getDebugger({} as vscode.ExtensionContext, config)
+      )
+      assert.deepStrictEqual(messages, [])
+    } finally {
+      Object.defineProperty(
+        vscode.workspace,
+        'workspaceFolders',
+        workspaceFolders
+      )
+      if (showErrorMessage) {
+        Object.defineProperty(
+          vscode.window,
+          'showErrorMessage',
+          showErrorMessage
+        )
+      } else {
+        delete (vscode.window as any).showErrorMessage
+      }
+      setCurrentConfig(previousConfig)
+    }
+  })
+})
+
+suite('Data path validation before debug', () => {
+  test('checks data paths and preserves folder selection', async () => {
+    await vscode.extensions
+      .getExtension('asf.apache-daffodil-vscode')!
+      .activate()
+
+    const previousConfig = getCurrentConfig()
+    const workspaceFolders = Object.getOwnPropertyDescriptor(
+      vscode.workspace,
+      'workspaceFolders'
+    )!
+    const showErrorMessage = Object.getOwnPropertyDescriptor(
+      vscode.window,
+      'showErrorMessage'
+    )
+    const showOpenDialog = Object.getOwnPropertyDescriptor(
+      vscode.window,
+      'showOpenDialog'
+    )
+    const messages: string[] = []
+    let selections = 0
+    Object.defineProperty(vscode.workspace, 'workspaceFolders', {
+      configurable: true,
+      get: () => [{ uri: vscode.Uri.file(DATA_ROOT), name: 'data', index: 0 }],
+    })
+    Object.defineProperty(vscode.window, 'showErrorMessage', {
+      configurable: true,
+      value: (message: string) => {
+        messages.push(message)
+        return Promise.resolve(undefined)
+      },
+    })
+    Object.defineProperty(vscode.window, 'showOpenDialog', {
+      configurable: true,
+      value: () => {
+        selections++
+        return Promise.resolve([
+          vscode.Uri.file(path.join(DATA_ROOT, 'test.txt')),
+        ])
+      },
+    })
+
+    try {
+      for (const [data, expectedError] of [
+        ['${workFolder}/test.txt', '${workFolder}'],
+        ['workspaceFolder}/test.txt', 'workspaceFolder}'],
+        ['${workspaceFolder}/missing.txt', 'missing.txt'],
+        ['${workspaceFolder}/test.txt', ''],
+        ['${workspaceFolder}', ''],
+      ]) {
+        messages.length = 0
+        const config = getConfig({
+          name: 'Run',
+          request: 'launch',
+          type: 'dfdl',
+          schema: { path: '${workspaceFolder}/test.dfdl.xsd' },
+          data,
+          tdmlConfig: { action: 'none' },
+          infosetOutput: { type: 'none' },
+          validateSchemaBeforeDebug: false,
+          useExistingServer: true,
+          dfdlDebugger: {
+            daffodilVersion: '3.11.0',
+            timeout: '10s',
+            logging: { level: 'INFO', file: '' },
+          },
+        })
+        const result = await getDebugger({} as vscode.ExtensionContext, config)
+        if (expectedError) {
+          assert.strictEqual(result, undefined, data)
+          assert.strictEqual(messages.length, 1, data)
+          assert.ok(messages[0].includes(expectedError), data)
+        } else {
+          assert.ok(result, data)
+          assert.deepStrictEqual(messages, [], data)
+        }
+      }
+      assert.strictEqual(selections, 1)
+      assert.strictEqual(
+        getCurrentConfig().data,
+        path.join(DATA_ROOT, 'test.txt')
+      )
+    } finally {
+      Object.defineProperty(
+        vscode.workspace,
+        'workspaceFolders',
+        workspaceFolders
+      )
+      if (showErrorMessage)
+        Object.defineProperty(
+          vscode.window,
+          'showErrorMessage',
+          showErrorMessage
+        )
+      else delete (vscode.window as any).showErrorMessage
+      if (showOpenDialog)
+        Object.defineProperty(vscode.window, 'showOpenDialog', showOpenDialog)
+      else delete (vscode.window as any).showOpenDialog
+      setCurrentConfig(previousConfig)
     }
   })
 })

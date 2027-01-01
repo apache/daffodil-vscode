@@ -28,7 +28,13 @@ import { LIB_VERSION } from '../version'
 import { deactivate } from '../adapter/extension'
 import { Artifact } from '../classes/artifact'
 import { DFDLDebugger } from '../classes/dfdlDebugger'
-import { displayModalError, osCheck, runScript, terminalName } from '../utils'
+import {
+  displayModalError,
+  osCheck,
+  runScript,
+  substituteVSCodeEnvVariables,
+  terminalName,
+} from '../utils'
 import { outputChannel } from '../adapter/activateDaffodilDebug'
 import { checkIfDaffodilJarsNeeded } from './daffodilJars'
 
@@ -45,6 +51,62 @@ interface SchemaValidationOptions {
   useCacheIfAvailable?: boolean
   forceRecompile?: boolean
   variables?: Record<string, string>
+}
+
+export async function getDataFileFromFolder(dataFolder: string) {
+  return vscode.window
+    .showOpenDialog({
+      canSelectMany: false,
+      openLabel: 'Select',
+      canSelectFiles: true,
+      canSelectFolders: false,
+      defaultUri: vscode.Uri.file(dataFolder),
+    })
+    .then((fileUri) => {
+      if (fileUri && fileUri[0]) {
+        return fileUri[0].fsPath
+      }
+    })
+}
+
+export async function validateDataPath(
+  config: vscode.DebugConfiguration
+): Promise<boolean> {
+  // TDML execution can supply the data path from the test case.
+  if (!config.data) return true
+
+  const dataPath = substituteVSCodeEnvVariables(config.data)
+  const unresolved = [...new Set(dataPath.match(/\$\{[^{}]*\}/g) ?? [])]
+  if (unresolved.length > 0) {
+    vscode.window.showErrorMessage(
+      `Could not resolve data path variable(s): ${unresolved.join(', ')}. Check data and its variable syntax.`
+    )
+    return false
+  }
+
+  let dataStats: fs.Stats
+  try {
+    dataStats = await fs.promises.stat(dataPath)
+  } catch (error) {
+    outputChannel.appendLine(
+      `[ERROR] Could not access data path ${dataPath}: ${error}`
+    )
+    vscode.window.showErrorMessage(
+      `Could not access data file at ${dataPath}. Check data and its variable syntax.`
+    )
+    return false
+  }
+
+  if (dataStats.isDirectory()) {
+    const dataFile = await getDataFileFromFolder(dataPath)
+    if (!dataFile) return false
+    config.data = dataFile
+  } else if (!dataStats.isFile()) {
+    vscode.window.showErrorMessage(`Data path is not a file: ${dataPath}`)
+    return false
+  }
+
+  return true
 }
 
 export const stopDebugger = async (id: number | undefined = undefined) =>
